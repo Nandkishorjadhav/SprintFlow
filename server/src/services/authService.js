@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken')
 const { User } = require('../models/User')
 const { REGISTERABLE_ROLES } = require('../utils/constants')
 const { AppError } = require('../utils/AppError')
+require("dotenv").config()
 
 const SALT_ROUNDS = 10
 

@@ -13,9 +13,25 @@ function Navbar() {
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        <Link to="/" className="brand">
-          SprintFlow
-        </Link>
+        <div className="navbar-left">
+          <Link to="/" className="brand">
+            SprintFlow
+          </Link>
+
+          {user && (
+            <nav className="navbar-links">
+              <Link to="/" className="nav-link">
+                Dashboard
+              </Link>
+              <Link to="/projects" className="nav-link">
+                Projects
+              </Link>
+              <Link to="/tasks" className="nav-link">
+                Tasks
+              </Link>
+            </nav>
+          )}
+        </div>
 
         <nav className="navbar-links">
           {user ? (

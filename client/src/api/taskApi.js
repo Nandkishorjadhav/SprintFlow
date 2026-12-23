@@ -1,0 +1,25 @@
+import { requestJson } from './apiClient'
+
+export function fetchTasks(token, signal) {
+  return requestJson('/api/tasks', { token, signal })
+}
+
+export function fetchTaskById(taskId, token, signal) {
+  return requestJson(`/api/tasks/${encodeURIComponent(taskId)}`, { token, signal })
+}
+
+export function createTask(taskInput, token) {
+  return requestJson('/api/tasks', {
+    method: 'POST',
+    body: taskInput,
+    token,
+  })
+}
+
+export function reassignTask(taskId, assignment, token) {
+  return requestJson(`/api/tasks/${encodeURIComponent(taskId)}/assign`, {
+    method: 'PATCH',
+    body: assignment,
+    token,
+  })
+}
