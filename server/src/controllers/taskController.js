@@ -24,4 +24,13 @@ async function reassign(req, res) {
   res.status(200).json({ task: updatedTask })
 }
 
-module.exports = { create, list, getDetails, reassign }
+async function changeStatus(req, res) {
+  const updatedTask = await taskService.changeTaskStatus(
+    req.params.taskId,
+    req.body,
+    req.user,
+  )
+  res.status(200).json({ task: updatedTask })
+}
+
+module.exports = { create, list, getDetails, reassign, changeStatus }

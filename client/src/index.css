@@ -335,6 +335,17 @@ body {
   text-transform: capitalize;
 }
 
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.send-back-form {
+  padding-top: 8px;
+  border-top: 1px solid #e5e7eb;
+}
+
 button {
   padding: 8px 16px;
   border: 1px solid #1d4ed8;

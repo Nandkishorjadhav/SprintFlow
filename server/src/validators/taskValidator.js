@@ -1,5 +1,9 @@
 const { z } = require('zod')
-const { ALL_TASK_PRIORITIES, TASK_PRIORITIES } = require('../utils/constants')
+const {
+  ALL_TASK_PRIORITIES,
+  ALL_TASK_STATUSES,
+  TASK_PRIORITIES,
+} = require('../utils/constants')
 
 const objectIdSchema = z
   .string()
@@ -33,4 +37,16 @@ const reassignTaskSchema = z
     message: 'Provide a developer or tester to assign.',
   })
 
-module.exports = { createTaskSchema, reassignTaskSchema }
+const changeTaskStatusSchema = z.object({
+  status: z.enum(ALL_TASK_STATUSES, {
+    error: 'Invalid target status.',
+  }),
+  expectedStatus: z.enum(ALL_TASK_STATUSES).optional(),
+  reason: z.string().max(500, 'Reason must be at most 500 characters.').optional(),
+})
+
+module.exports = {
+  createTaskSchema,
+  reassignTaskSchema,
+  changeTaskStatusSchema,
+}

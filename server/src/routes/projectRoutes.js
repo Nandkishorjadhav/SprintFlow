@@ -9,11 +9,6 @@ const projectRouter = express.Router()
 
 projectRouter.use(requireAuth)
 projectRouter.get('/', list)
-projectRouter.post(
-  '/',
-  requireRole(ROLES.MANAGER),
-  validateBody(createProjectSchema),
-  create,
-)
+projectRouter.post('/', requireRole(ROLES.MANAGER), validateBody(createProjectSchema), create,)
 
 module.exports = { projectRouter }

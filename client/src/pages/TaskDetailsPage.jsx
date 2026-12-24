@@ -4,6 +4,7 @@ import { fetchTaskById, reassignTask } from '../api/taskApi'
 import { fetchUsers } from '../api/userApi'
 import { useAuth } from '../hooks/useAuth'
 import TaskHistory from '../components/TaskHistory'
+import TaskStatusActions from '../components/TaskStatusActions'
 import StatusMessage from '../components/StatusMessage'
 
 function TaskDetailsPage() {
@@ -174,6 +175,8 @@ function TaskDetailsPage() {
           </div>
         </dl>
       </section>
+
+      <TaskStatusActions task={task} onTaskUpdated={setTask} />
 
       {canManageTasks && (
         <section className="card form-card">

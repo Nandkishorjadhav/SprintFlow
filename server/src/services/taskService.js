@@ -3,6 +3,7 @@ const { Task } = require('../models/Task')
 const { Project } = require('../models/Project')
 const { User } = require('../models/User')
 const { ROLES, TASK_STATUSES } = require('../utils/constants')
+const { checkTaskTransition } = require('../utils/taskTransitions')
 const { AppError } = require('../utils/AppError')
 
 const TASK_POPULATE_FIELDS = [
@@ -183,11 +184,69 @@ async function reassignTask(taskId, { developer, tester }, managerId) {
   return loadFormattedTask(task._id)
 }
 
+async function changeTaskStatus(
+  taskId,
+  { status: nextStatus, expectedStatus, reason },
+  actor,
+) {
+  assertValidObjectId(taskId, 'task')
+
+  const task = await Task.findById(taskId)
+  if (!task) {
+    throw new AppError('Task not found.', 404)
+  }
+
+  if (expectedStatus && task.status !== expectedStatus) {
+    throw new AppError('Task status has changed. Refresh and try again.', 409)
+  }
+
+  const transition = checkTaskTransition({
+    currentStatus: task.status,
+    nextStatus,
+    assignedDeveloperId: task.developer.toString(),
+    assignedTesterId: task.tester.toString(),
+    actorId: actor.id,
+    actorRole: actor.role,
+    reason,
+  })
+
+  if (!transition.allowed) {
+    throw new AppError(transition.message, transition.statusCode)
+  }
+
+  const note = transition.reason
+    ? `Moved from ${task.status} to ${nextStatus}. Reason: ${transition.reason}`
+    : `Moved from ${task.status} to ${nextStatus}.`
+
+  const updatedTask = await Task.findOneAndUpdate(
+    { _id: taskId, status: task.status },
+    {
+      $set: { status: nextStatus },
+      $push: {
+        history: {
+          action: 'status_changed',
+          note,
+          changedBy: actor.id,
+          changedAt: new Date(),
+        },
+      },
+    },
+    { returnDocument: 'after' },
+  ).populate(TASK_POPULATE_FIELDS)
+
+  if (!updatedTask) {
+    throw new AppError('Task status has changed. Refresh and try again.', 409)
+  }
+
+  return formatTask(updatedTask)
+}
+
 module.exports = {
   createTask,
   listTasks,
   getTaskById,
   reassignTask,
+  changeTaskStatus,
   formatTask,
   TASK_POPULATE_FIELDS,
 }

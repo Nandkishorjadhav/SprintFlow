@@ -23,3 +23,11 @@ export function reassignTask(taskId, assignment, token) {
     token,
   })
 }
+
+export function changeTaskStatus(taskId, statusUpdate, token) {
+  return requestJson(`/api/tasks/${encodeURIComponent(taskId)}/status`, {
+    method: 'PATCH',
+    body: statusUpdate,
+    token,
+  })
+}
