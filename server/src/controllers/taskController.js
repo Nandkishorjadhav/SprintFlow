@@ -6,8 +6,8 @@ async function create(req, res) {
 }
 
 async function list(req, res) {
-  const tasks = await taskService.listTasks()
-  res.status(200).json({ tasks })
+  const result = await taskService.listTasks(req.query, req.user)
+  res.status(200).json(result)
 }
 
 async function getDetails(req, res) {

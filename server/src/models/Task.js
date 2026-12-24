@@ -13,6 +13,21 @@ const historyEntrySchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    fromStatus: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    toStatus: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    reason: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     note: {
       type: String,
       default: '',

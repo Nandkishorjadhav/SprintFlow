@@ -2,7 +2,11 @@ const mongoose = require('mongoose')
 const { Task } = require('../models/Task')
 const { Project } = require('../models/Project')
 const { User } = require('../models/User')
-const { ROLES, TASK_STATUSES } = require('../utils/constants')
+const {
+  ROLES,
+  TASK_STATUSES,
+  ALL_TASK_STATUSES,
+} = require('../utils/constants')
 const { checkTaskTransition } = require('../utils/taskTransitions')
 const { AppError } = require('../utils/AppError')
 
@@ -57,6 +61,9 @@ function formatTask(task) {
     createdBy: formatUserRef(task.createdBy),
     history: task.history.map((entry) => ({
       action: entry.action,
+      fromStatus: entry.fromStatus || '',
+      toStatus: entry.toStatus || '',
+      reason: entry.reason || '',
       note: entry.note,
       changedBy: formatUserRef(entry.changedBy),
       changedAt: entry.changedAt,
@@ -132,12 +139,94 @@ async function createTask(
   return loadFormattedTask(createdTask._id)
 }
 
-async function listTasks() {
-  const tasks = await Task.find()
-    .sort({ createdAt: -1 })
-    .populate(TASK_POPULATE_FIELDS)
+function parsePositiveInteger(rawValue, fallback, label, max) {
+  if (rawValue === undefined || rawValue === '') {
+    return fallback
+  }
 
-  return tasks.map(formatTask)
+  const parsedValue = Number(rawValue)
+  if (!Number.isInteger(parsedValue) || parsedValue < 1 || (max && parsedValue > max)) {
+    throw new AppError(`Invalid ${label} parameter.`, 400)
+  }
+
+  return parsedValue
+}
+
+function buildTaskFilter({ project, status, myTurn }, actor) {
+  const filter = {}
+
+  if (project) {
+    assertValidObjectId(project, 'project')
+    filter.project = project
+  }
+
+  if (status) {
+    if (!ALL_TASK_STATUSES.includes(status)) {
+      throw new AppError('Invalid status filter.', 400)
+    }
+    filter.status = status
+  }
+
+  if (myTurn === 'true') {
+    if (actor.role === ROLES.DEVELOPER) {
+      filter.developer = actor.id
+      const developerTurnStatuses = [TASK_STATUSES.TODO, TASK_STATUSES.IN_PROGRESS]
+      if (filter.status && !developerTurnStatuses.includes(filter.status)) {
+        return null
+      }
+      if (!filter.status) {
+        filter.status = { $in: developerTurnStatuses }
+      }
+    } else if (actor.role === ROLES.TESTER) {
+      filter.tester = actor.id
+      if (filter.status && filter.status !== TASK_STATUSES.TESTING) {
+        return null
+      }
+      filter.status = TASK_STATUSES.TESTING
+    } else {
+      return null
+    }
+  }
+
+  return filter
+}
+
+async function listTasks(query = {}, actor = null) {
+  const page = parsePositiveInteger(query.page, 1, 'page')
+  const limit = parsePositiveInteger(query.limit, 10, 'limit', 50)
+  const filter = buildTaskFilter(query, actor || {})
+
+  if (filter === null) {
+    return {
+      tasks: [],
+      pagination: {
+        page,
+        limit,
+        totalTasks: 0,
+        totalPages: 0,
+      },
+    }
+  }
+
+  const skip = (page - 1) * limit
+  const [totalTasks, tasks] = await Promise.all([
+    Task.countDocuments(filter),
+    Task.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate(TASK_POPULATE_FIELDS),
+  ])
+
+  return {
+    tasks: tasks.map(formatTask),
+    pagination: {
+      page,
+      limit,
+      totalTasks,
+      totalPages: Math.ceil(totalTasks / limit),
+    },
+  }
 }
 
 async function getTaskById(taskId) {
@@ -225,6 +314,9 @@ async function changeTaskStatus(
       $push: {
         history: {
           action: 'status_changed',
+          fromStatus: task.status,
+          toStatus: nextStatus,
+          reason: transition.reason,
           note,
           changedBy: actor.id,
           changedAt: new Date(),
